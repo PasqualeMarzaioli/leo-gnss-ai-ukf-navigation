@@ -14,14 +14,14 @@ same execution. All verification assertions in the main script passed.
 |----------|-------|
 | Initial epoch | 2027-05-02T01:00:00.000 UTC |
 | Final epoch | 2027-05-02T12:00:00.000 UTC |
-| Time step | $5\,\mathrm{s}$ |
-| Number of epochs | $7921$ |
+| Time step | $`5\,\mathrm{s}`$ |
+| Number of epochs | 7921 |
 | Truth SPK | `kernels/future_j2.bsp` |
-| Truth target ID | $-10003001$ |
+| Truth target ID | $`-10003001`$ |
 | Truth frame | J2000, relative to Earth |
 | AI measurement file | `ai_ip_measurements.csv` |
-| AI updates | $905$ (sparse acquisition windows) |
-| Random seed (GNSS noise) | $42$ |
+| AI updates | 905 (sparse acquisition windows) |
+| Random seed (GNSS noise) | 42 |
 
 ---
 
@@ -29,36 +29,36 @@ same execution. All verification assertions in the main script passed.
 
 | Parameter | Symbol | Value |
 |-----------|--------|-------|
-| Earth gravitational parameter | $\mu$ | $398600.4418\,\mathrm{km}^{3}\,\mathrm{s}^{-2}$ |
-| Second zonal harmonic | $J_{2}$ | $1.08262668\times 10^{-3}$ |
-| Earth equatorial radius | $R_{e}$ | $6378.137\,\mathrm{km}$ |
-| GNSS position noise (1σ) | $\sigma_{\mathrm{GNSS}}$ | $0.020\,\mathrm{km}$ ($20\,\mathrm{m}$) |
-| AI radius noise (1σ) | $\sigma_{\rho}$ | $10.12\,\mathrm{km}$ |
-| AI angular noise (1σ) | $\sigma_{\lambda}=\sigma_{\varphi}$ | $0.07^{\circ}$ |
-| Process acceleration noise (per step) | $\sigma_{a}$ | $3\times 10^{-7}\,\mathrm{km}\,\mathrm{s}^{-2}$ |
-| UKF spread | $\alpha$ | $0.01$ |
-| UKF prior kurtosis parameter | $\beta$ | $2$ |
-| UKF secondary scaling | $\kappa$ | $0$ |
+| Earth gravitational parameter | $`\mu`$ | $`398600.4418\,\mathrm{km}^{3}\,\mathrm{s}^{-2}`$ |
+| Second zonal harmonic | $`J_2`$ | $`1.08262668\times 10^{-3}`$ |
+| Earth equatorial radius | $`R_e`$ | $`6378.137\,\mathrm{km}`$ |
+| GNSS position noise (1σ) | $`\sigma_{\mathrm{GNSS}}`$ | $`0.020\,\mathrm{km}`$ (20 m) |
+| AI radius noise (1σ) | $`\sigma_{\rho}`$ | $`10.12\,\mathrm{km}`$ |
+| AI angular noise (1σ) | $`\sigma_{\lambda}=\sigma_{\varphi}`$ | $`0.07^{\circ}`$ |
+| Process acceleration noise (per step) | $`\sigma_a`$ | $`3\times 10^{-7}\,\mathrm{km}\,\mathrm{s}^{-2}`$ |
+| UKF spread | $`\alpha`$ | 0.01 |
+| UKF prior kurtosis parameter | $`\beta`$ | 2 |
+| UKF secondary scaling | $`\kappa`$ | 0 |
 
-**Initial mean** (ECI position in $\mathrm{km}$, velocity in $\mathrm{km}\,\mathrm{s}^{-1}$):
+**Initial mean** (ECI position in km, velocity in km/s):
 
-$$
+```math
 \hat{\mathbf{x}}_{0} =
 \begin{bmatrix}
 -436.489 & 872.269 & -6904.868 &
 7.126589 & 2.598426 & -0.131473
 \end{bmatrix}^{\mathsf{T}}
-$$
+```
 
 **Initial covariance** (diagonal):
 
-$$
+```math
 \mathbf{P}_{0} = \mathrm{diag}\bigl(
 25,\,25,\,25,\,0.005,\,0.005,\,0.005
 \bigr)
 \quad
 \bigl[\mathrm{km}^{2},\,\mathrm{km}^{2}\,\mathrm{s}^{-2}\bigr]
-$$
+```
 
 ---
 
@@ -68,11 +68,11 @@ Before filtering, observed AI image-processing measurements were compared with
 SPICE truth mapped into `IAU_EARTH`. The empirical RMS residuals match the
 configured measurement noise model:
 
-| Component | Pass-through RMS | Configured $\sigma$ |
+| Component | Pass-through RMS | Configured $`\sigma`$ |
 |-----------|------------------|---------------------|
-| Geocentric radius | $10.1464\,\mathrm{km}$ | $10.12\,\mathrm{km}$ |
-| Longitude | $0.0683^{\circ}$ | $0.07^{\circ}$ |
-| Geocentric latitude | $0.0674^{\circ}$ | $0.07^{\circ}$ |
+| Geocentric radius | $`10.1464\,\mathrm{km}`$ | $`10.12\,\mathrm{km}`$ |
+| Longitude | $`0.0683^{\circ}`$ | $`0.07^{\circ}`$ |
+| Geocentric latitude | $`0.0674^{\circ}`$ | $`0.07^{\circ}`$ |
 
 ---
 
@@ -80,30 +80,30 @@ configured measurement noise model:
 
 Normalized innovation squared (NIS) is evaluated at measurement-update epochs.
 Normalized estimation error squared (NEES) is evaluated over the full state
-history ($n=6$). Componentwise three-sigma coverage uses normal–tangential–
+history ($`n=6`$). Componentwise three-sigma coverage uses normal–tangential–
 crosstrack (NTC) error components.
 
 ### GNSS UKF
 
 | Metric | Value | Expected / threshold |
 |--------|-------|----------------------|
-| Mean NIS | $3.027$ | $3.0$ (measurement dimension) |
-| Mean NEES | $7.399$ | $6$ (state dimension) |
-| Fraction outside componentwise $3\sigma$ | $0.408\,\%$ | $<1\,\%$ |
-| Maximum $|e_{i}|/\sigma_{i}$ | $3.702$ | — |
+| Mean NIS | 3.027 | 3.0 (measurement dimension) |
+| Mean NEES | 7.399 | 6 (state dimension) |
+| Fraction outside componentwise $`3\sigma`$ | 0.408% | &lt;1% |
+| Maximum $`|e_i|/\sigma_i`$ | 3.702 | — |
 
 ### AI-feature UKF
 
 | Metric | Value | Expected / threshold |
 |--------|-------|----------------------|
-| Mean NIS | $2.880$ | $3.0$ |
-| Mean NEES | $1.976$ | $6$ |
-| Fraction outside componentwise $3\sigma$ | $0.000\,\%$ | $<1\,\%$ |
-| Maximum $|e_{i}|/\sigma_{i}$ | $1.948$ | — |
+| Mean NIS | 2.880 | 3.0 |
+| Mean NEES | 1.976 | 6 |
+| Fraction outside componentwise $`3\sigma`$ | 0.000% | &lt;1% |
+| Maximum $`|e_i|/\sigma_i`$ | 1.948 | — |
 
 **Interpretation (brief).** The GNSS filter innovations are statistically
 consistent with a three-dimensional measurement model. Its mean NEES is close
-to the six-dimensional expectation, with rare componentwise $3\sigma$
+to the six-dimensional expectation, with rare componentwise $`3\sigma`$
 excursions. The AI-feature filter innovations are also consistent; its mean
 NEES lies below six, indicating a conservative (slightly pessimistic)
 covariance relative to the realised state error—compatible with sparse,
@@ -121,7 +121,7 @@ All built-in assertions completed successfully:
 - GNSS noise sample mean / standard deviation checks
 - Finite states and innovations for both filters
 - Symmetry and positive-semidefiniteness of covariance histories
-- NIS / NEES / $3\sigma$ coverage thresholds
+- NIS / NEES / $`3\sigma`$ coverage thresholds
 
 **Final message from the run:**
 
@@ -137,8 +137,8 @@ All plots were written to `plots/` at 300 DPI PNG:
 |------|-------------|
 | [`plots/supplied_state_ground_track.png`](plots/supplied_state_ground_track.png) | Ground track from the supplied initial state (J2 RK4) |
 | [`plots/spk_initialized_ground_track.png`](plots/spk_initialized_ground_track.png) | Ground track from the SPK truth initial state |
-| [`plots/gnss_measurement_residuals.png`](plots/gnss_measurement_residuals.png) | Simulated GNSS position residuals vs $3\sigma$ |
-| [`plots/ukf_norm_errors.png`](plots/ukf_norm_errors.png) | GNSS vs AI position/velocity norm errors and $3\sigma$ bounds |
+| [`plots/gnss_measurement_residuals.png`](plots/gnss_measurement_residuals.png) | Simulated GNSS position residuals vs $`3\sigma`$ |
+| [`plots/ukf_norm_errors.png`](plots/ukf_norm_errors.png) | GNSS vs AI position/velocity norm errors and $`3\sigma`$ bounds |
 | [`plots/gnss_ukf_ntc_errors.png`](plots/gnss_ukf_ntc_errors.png) | GNSS UKF errors in the NTC frame |
 | [`plots/ai_ukf_ntc_errors.png`](plots/ai_ukf_ntc_errors.png) | AI-feature UKF NTC errors (acquisition windows shaded) |
 
