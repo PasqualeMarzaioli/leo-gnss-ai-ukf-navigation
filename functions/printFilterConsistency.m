@@ -1,7 +1,8 @@
 % printFilterConsistency.m — Print and assert NIS/NEES consistency.
 % Reports mean NIS (vs measurement dimension), mean NEES (vs state dim 6),
-% and the fraction of componentwise 3-sigma violations. Asserts that the
-% filter is statistically consistent within wide but useful bounds.
+% and the fraction of componentwise 3-sigma violations. The wide assertions
+% are regression gates; one correlated trajectory is not a formal
+% statistical consistency proof.
 % Author: Pasquale Marzaioli
 
 function printFilterConsistency(label, diagnostics, nees, componentErrors, componentSigmas)
@@ -18,9 +19,9 @@ fprintf("%s consistency: mean NIS %.3f (expected %.1f), mean NEES %.3f " + ...
     label, meanNis, expectedNis, meanNees, 100 * outsideFraction, ...
     max(sigmaRatio, [], "all"));
 assert(meanNis > 0.5 * expectedNis && meanNis < 2 * expectedNis, ...
-    "%s innovations are statistically inconsistent.", label);
+    "%s mean NIS is outside the configured regression range.", label);
 assert(meanNees > 1.5 && meanNees < 24, ...
-    "%s state covariance is statistically inconsistent.", label);
+    "%s mean NEES is outside the configured regression range.", label);
 assert(outsideFraction < 0.01, ...
     "%s has excessive componentwise three-sigma violations.", label);
 end

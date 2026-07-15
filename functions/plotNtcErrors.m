@@ -30,5 +30,6 @@ for component = 1:3
     xlim([epochs(1), epochs(end)]);
     ylabel(sprintf("|\\Delta v_%s| / km/s", componentLabels(component)));
 end
+sgtitle(figureName);
 saveNamedFigure(gcf, fileName, saveFlag, folder);
 end

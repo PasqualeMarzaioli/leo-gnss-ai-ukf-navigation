@@ -1,3 +1,7 @@
+# .gitignore — Exclude local toolchains and generated MATLAB editor files.
+# Keeps platform-specific dependencies and transient files out of publication.
+# Author: Pasquale Marzaioli
+
 mice/
 .DS_Store
 *.asv

@@ -9,6 +9,7 @@ function measurementPoints = aiMeasurementFunction(statePoints, rotation)
 fixedPosition = rotation * statePoints(1:3, :);
 radialDistance = vecnorm(fixedPosition, 2, 1);
 longitude = atan2d(fixedPosition(2, :), fixedPosition(1, :));
-latitude = asind(fixedPosition(3, :) ./ radialDistance);
+latitudeArgument = max(-1, min(1, fixedPosition(3, :) ./ radialDistance));
+latitude = asind(latitudeArgument);
 measurementPoints = [radialDistance; longitude; latitude];
 end

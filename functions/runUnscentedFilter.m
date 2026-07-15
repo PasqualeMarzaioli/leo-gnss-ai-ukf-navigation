@@ -1,10 +1,10 @@
 % runUnscentedFilter.m — Scaled UKF loop for GNSS or AI measurements.
 % Predicts the 6-D Cartesian state at every grid epoch with RK4 on sigma
 % points, then applies an unscented measurement update when data exist.
-% Mode "gnss" updates with ECEF/inertial position; mode "ai" updates with
+% Mode "gnss" updates with direct inertial position; mode "ai" updates with
 % geocentric radius, longitude, and latitude via aiMeasurementFunction.
-% Process noise maps white acceleration noise through the discrete
-% double-integrator mapping [0.5 h^2 I; h I].
+% Process noise maps a piecewise-constant random acceleration over each
+% step through the discrete double-integrator mapping [0.5 h^2 I; h I].
 % Outputs means, covariances, and NIS diagnostics for consistency checks.
 % Author: Pasquale Marzaioli
 
@@ -19,7 +19,7 @@ means = zeros(6, count);
 covariances = zeros(6, 6, count);
 currentMean = initialMean;
 currentCovariance = initialCovariance;
-% Discrete process-noise mapping from white acceleration to [r; v].
+% Discrete mapping from one constant acceleration draw to [r; v].
 processNoiseMapping = [0.5 * step^2 * eye(3); step * eye(3)];
 processNoise = processAccelerationSigma^2 * ...
     (processNoiseMapping * processNoiseMapping.');

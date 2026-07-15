@@ -9,6 +9,7 @@ count = size(states, 2);
 fixedPosition = reshape(pagemtimes(rotations, reshape(states(1:3, :), 3, 1, count)), ...
     3, count);
 radius = vecnorm(fixedPosition, 2, 1);
-latitude = asind(fixedPosition(3, :) ./ radius).';
+latitudeArgument = max(-1, min(1, fixedPosition(3, :) ./ radius));
+latitude = asind(latitudeArgument).';
 longitude = atan2d(fixedPosition(2, :), fixedPosition(1, :)).';
 end

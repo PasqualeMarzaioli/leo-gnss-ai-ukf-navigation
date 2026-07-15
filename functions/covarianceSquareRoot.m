@@ -12,7 +12,7 @@ if factorizationFailure == 0
     return;
 end
 [eigenvectors, eigenvalues] = eig(covariance, "vector");
-scale = max(1, max(abs(eigenvalues)));
+scale = max(max(abs(eigenvalues)), eps);
 assert(min(eigenvalues) > -1e-10 * scale, ...
     "A covariance became materially indefinite.");
 eigenvalues = max(eigenvalues, 1e-15 * scale);

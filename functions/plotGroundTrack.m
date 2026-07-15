@@ -21,10 +21,11 @@ plot(longitude(end), latitude(end), "x", "Color", [0.95, 0.25, 0.60], ...
     "MarkerSize", 8, "LineWidth", 1.5);
 xlim([-180, 180]);
 ylim([-90, 90]);
-axis equal;
+pbaspect([2, 1, 1]);
 grid on;
 xlabel("Longitude / deg");
 ylabel("Latitude / deg");
+title(figureName);
 legend("Coastline", "Ground track", "AI measurements", "Start", "End", ...
     "Location", "northoutside", "Orientation", "horizontal");
 saveNamedFigure(gcf, fileName, saveFlag, folder);

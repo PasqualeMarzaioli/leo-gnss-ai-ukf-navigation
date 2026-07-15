@@ -7,7 +7,7 @@ function assertCovarianceHistory(covariances, label)
 % Verify symmetry and positive semidefiniteness over the complete filter history.
 for index = 1:size(covariances, 3)
     covariance = covariances(:, :, index);
-    scale = max(1, norm(covariance, "fro"));
+    scale = max(norm(covariance, "fro"), eps);
     assert(norm(covariance - covariance.', "fro") < 1e-10 * scale, ...
         "%s covariance is not symmetric at sample %d.", label, index);
     assert(min(eig((covariance + covariance.') / 2)) > -1e-10 * scale, ...

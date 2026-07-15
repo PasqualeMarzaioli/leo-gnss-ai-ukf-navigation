@@ -1,20 +1,27 @@
+<!--
+README.md — Scientific definition, usage, results, and limitations of the study.
+Documents the implemented models and the evidence needed to reproduce them.
+Author: Pasquale Marzaioli
+-->
+
 # GNSS and AI-Feature UKF Navigation for LEO Spacecraft
 
 **Author:** Pasquale Marzaioli
 
 A MATLAB study that compares two scaled Unscented Kalman Filters (UKFs) for
 low-Earth-orbit (LEO) navigation over an eleven-hour arc. Both filters estimate
-the same six-dimensional Earth-centred inertial (ECI) state against a common
-SPICE ephemeris truth. They differ only in the measurement model:
+the same six-dimensional Earth-centred inertial (ECI) state against a bundled
+SPICE reference trajectory. They differ only in the measurement model:
 
-1. **GNSS UKF** — continuous simulated three-dimensional position updates at
-   every five-second epoch.
+1. **GNSS-like UKF** — continuous simulated three-dimensional Cartesian
+   position fixes at every five-second epoch.
 2. **AI-feature UKF** — sparse updates from image-processing observables
    (geocentric radius, longitude, and latitude) expressed in an Earth-fixed
    frame.
 
-The repository is self-contained aside from the third-party NAIF MICE toolbox,
-which is excluded from version control and must be installed locally (see
+The repository includes its input data and kernels. The third-party NAIF MICE
+toolbox is excluded from version control and must be installed locally; Mapping
+Toolbox is needed only for coastline data in the ground-track figures (see
 [Prerequisites](#prerequisites-and-repository-layout)).
 
 Quantitative outputs of a verified run are archived in [`results.md`](results.md).
@@ -24,19 +31,19 @@ Figures live in [`plots/`](plots/).
 
 ## Motivation
 
-Spacecraft navigation filters must remain consistent when the observation
-schedule and noise characteristics change. GNSS can provide dense, metre-class
-position fixes, whereas optical or image-processing pipelines typically deliver
-sparser, coarser geolocation products. The central question of this study is
-therefore not merely which filter has smaller root-mean-square error, but
-whether each filter’s predicted covariance remains statistically compatible with
-its realised error under its own measurement model.
+Spacecraft navigation filters must represent uncertainty credibly when the
+observation schedule and noise characteristics change. A processed GNSS
+navigation solution can provide dense, metre-class position fixes, whereas
+optical or image-processing pipelines typically deliver sparser, coarser
+geolocation products. This study compares accuracy and empirical covariance
+diagnostics under those two idealised measurement channels.
 
 A common dynamical model (point-mass gravity plus $`J_2`$), a common initial
-condition, and a common SPICE truth trajectory isolate the effect of the
-measurement channel. Consistency is assessed with normalised innovation squared
-(NIS), normalised estimation error squared (NEES), and componentwise
-three-sigma coverage in the orbital normal–tangential–crosstrack (NTC) frame.
+condition, and a common SPICE reference trajectory isolate the effect of the
+measurement channel within this scenario. Normalised innovation squared (NIS),
+normalised estimation error squared (NEES), and componentwise three-sigma
+coverage are reported as empirical diagnostics; one correlated trajectory is
+not a formal statistical consistency proof.
 
 ---
 
@@ -65,9 +72,10 @@ t_N = \text{2027-05-02T12:00:00 UTC}
 \mathbf{v}\in\mathbb{R}^{3}\;[\mathrm{km}\,\mathrm{s}^{-1}].
 ```
 
-Truth states $`\mathbf{x}^{\star}(t_k)`$ are obtained from the SPICE SPK kernel
+Reference states $`\mathbf{x}^{\star}(t_k)`$ are obtained from the SPICE SPK kernel
 `kernels/future_j2.bsp` for target ID $`-10003001`$, in the J2000 frame relative
-to Earth. Both UKFs share the same prior
+to Earth with geometric states (`NONE` aberration correction). Both UKFs share
+the same prior
 
 ```math
 \hat{\mathbf{x}}_{0} =
@@ -120,9 +128,16 @@ z\bigl(5\,z^{2}/r^{2}-3\bigr)
 
 where $`r=\lVert\mathbf{r}\rVert`$ and $`\mathbf{r}=(x,y,z)^{\mathsf{T}}`$. The
 first term is Newtonian central gravity; the second is the leading oblateness
-correction in inertial Cartesian coordinates. Higher-degree harmonics, drag,
-third-body gravity, and solar radiation pressure are omitted intentionally so
+correction with its symmetry axis fixed to the J2000 $`z`$ axis. Higher-degree
+harmonics, drag, third-body gravity, and solar radiation pressure are omitted so
 that process noise remains a transparent proxy for unmodelled acceleration.
+The values of $`\mu`$ and $`R_e`$ match the WGS 84 defining values; $`J_2`$ is a
+fixed study constant.
+
+This force model is not numerically identical to the bundled SPK. Starting from
+the SPK state, the five-second RK4 propagation has 0.327 km position RMS error
+and 0.658 km final position error over eleven hours. That measured mismatch is
+part of the scenario and is covered empirically by process noise and updates.
 
 ### Numerical integration
 
@@ -144,10 +159,10 @@ Here $`\mathbf{f}`$ stacks velocity and the $`J_2`$ acceleration above.
 
 ### Process noise
 
-Discrete process noise is synthesised from an isotropic white-acceleration
-model with standard deviation
-$`\sigma_a = 3\times 10^{-7}\,\mathrm{km}\,\mathrm{s}^{-2}`$
-per five-second step. With the kinematic mapping
+Discrete process noise is synthesised from an isotropic, piecewise-constant
+random acceleration drawn independently for each prediction step, with
+standard deviation $`\sigma_a = 3\times 10^{-7}\,\mathrm{km}\,\mathrm{s}^{-2}`$
+over a five-second step. With the kinematic mapping
 
 ```math
 \mathbf{\Gamma}
@@ -166,13 +181,14 @@ the process-noise covariance added after each prediction is
 
 This injects uncertainty into both position and velocity in a physically
 coupled way, rather than treating the six state components as independent random
-walks.
+walks. Here $`\sigma_a`$ is a per-step acceleration standard deviation, not a
+continuous-time white-noise spectral density.
 
 ---
 
 ## Measurement Models
 
-### GNSS position
+### GNSS-like Cartesian position fixes
 
 Simulated GNSS measurements are generated as
 
@@ -195,6 +211,12 @@ h_{\mathrm{GNSS}}(\mathbf{x})=\mathbf{r},
 
 so the UKF update coincides with the Kalman update for this channel, while the
 prediction still uses the nonlinear $`J_2`$ dynamics on sigma points.
+
+This is a processed-position abstraction, not a receiver-level GNSS model. It
+does not simulate satellites, visibility, pseudoranges, clock bias, atmospheric
+errors, antenna effects, or dilution of precision. Conclusions therefore apply
+to dense isotropic position fixes with the stated covariance, not to end-to-end
+GNSS performance.
 
 ### AI image-processing observables
 
@@ -238,16 +260,20 @@ measurement-noise covariance is diagonal,
 ```
 
 Longitude is treated as a circular quantity: innovations and sigma-point
-deviations in $`\lambda`$ are wrapped to $`(-180^{\circ},180^{\circ}]`$ before the
+deviations in $`\lambda`$ are wrapped to $`[-180^{\circ},180^{\circ})`$ before the
 weighted statistics are formed.
 
-**Frame choice.** Direct residual checks against truth are unbiased in
-`IAU_EARTH` for the supplied CSV. An ITRF-style Earth-fixed frame introduces a
-systematic bias relative to these products; the analysis therefore uses
+**Frame choice.** Direct residual checks against the SPK reference are nearly
+unbiased in `IAU_EARTH` for the supplied CSV. With the bundled high-precision
+Earth-orientation kernel, `ITRF93` introduces a 0.108° longitude mean residual
+and raises longitude RMS from 0.0683° to 0.1279°. This does not make
+`IAU_EARTH` generally more accurate; it proves that the CSV was produced in the
+`IAU_EARTH` convention. The filter therefore uses
 `cspice_pxform('J2000','IAU_EARTH',...)`.
 
-Pass-through RMS residuals of the uploaded measurements versus SPICE truth in
-`IAU_EARTH` are $`10.15\,\mathrm{km}`$, $`0.068^{\circ}`$, and $`0.067^{\circ}`$,
+Pass-through RMS residuals of the supplied measurements versus the SPK
+reference in `IAU_EARTH` are $`10.15\,\mathrm{km}`$, $`0.068^{\circ}`$, and
+$`0.067^{\circ}`$,
 in agreement with the configured $`\sigma`$ values (see
 [`results.md`](results.md)).
 
@@ -307,7 +333,7 @@ $`\mathbf{P}_{xz}`$. The Kalman gain and corrected moments are
 \end{aligned}
 ```
 
-The GNSS filter updates at every epoch. The AI-feature filter updates only at
+The GNSS-like filter updates at every epoch. The AI-feature filter updates only at
 the 905 CSV epochs that fall on the five-second grid; between acquisitions it
 propagates open-loop under the $`J_2`$ model and process noise.
 
@@ -325,15 +351,17 @@ are shaded on the corresponding plots.
 
 Position and velocity estimation errors are reported as Euclidean norms
 $`\lVert\Delta\mathbf{r}\rVert`$ and $`\lVert\Delta\mathbf{v}\rVert`$.
-Conservative three-sigma envelopes are plotted as
+Trace-based uncertainty envelopes are plotted as
 
 ```math
 3\sqrt{\mathrm{tr}(\mathbf{P}_{rr})}
 \quad\text{and}\quad
-3\sqrt{\mathrm{tr}(\mathbf{P}_{vv})},
+3\sqrt{\mathrm{tr}(\mathbf{P}_{vv})}.
 ```
 
-which bound the RMS magnitude under a Gaussian assumption.
+These curves equal three times the predicted RMS error magnitude. They are
+trace-based plotting envelopes, not 99.73% confidence bounds for a
+three-dimensional Gaussian norm.
 
 ### NTC decomposition
 
@@ -354,7 +382,9 @@ unit axes
 
 Diagonal NTC standard deviations are extracted after the congruent
 transformation of $`\mathbf{P}`$. This frame makes along-track growth during
-coast intervals immediately readable.
+coast intervals immediately readable. Velocity entries are instantaneous
+projections of the inertial velocity error, not time derivatives of position
+error expressed in the rotating NTC frame.
 
 ### Consistency statistics
 
@@ -368,7 +398,8 @@ At update epochs with measurement dimension $`m`$,
 \mathbb{E}[\mathrm{NIS}]=m
 ```
 
-for a consistent filter ($`m=3`$ here). Over the full state,
+under the usual unbiased, correctly modelled assumptions ($`m=3`$ here). Over
+the full state,
 
 ```math
 \mathrm{NEES}_{k}
@@ -379,8 +410,11 @@ for a consistent filter ($`m=3`$ here). Over the full state,
 ```
 
 Componentwise coverage counts the fraction of NTC error components exceeding
-three local standard deviations; the analysis requires this fraction to remain
-below 1%.
+three local standard deviations. The script gates NIS to $`[0.5m,2m]`$, NEES
+to $`[1.5,24]`$, and componentwise exceedance below 1% to catch regressions.
+These deliberately broad gates are not chi-square hypothesis tests: samples are
+temporally correlated and only one truth/noise realisation is evaluated. Formal
+consistency assessment requires independent Monte Carlo runs.
 
 ---
 
@@ -390,8 +424,9 @@ below 1%.
 gnss_ai_ukf_navigation/
 ├── gnss_ai_ukf_navigation.m   # Main analysis script (entry point)
 ├── ai_ip_measurements.csv     # Sparse AI radius / lon / lat products
-├── functions/                 # Modular copies of helpers (reference library)
-├── kernels/                   # SPICE leap seconds, PCK, and truth SPK
+├── functions/                 # Functions used by the main entry point
+├── tests/                     # Independent scientific regression script
+├── kernels/                   # Required and retained SPICE kernels
 ├── plots/                     # Exported PNG figures (300 DPI)
 ├── results.md                 # Quantitative run log
 ├── README.md                  # This document
@@ -402,14 +437,15 @@ gnss_ai_ukf_navigation/
 | Path | Role |
 |------|------|
 | `gnss_ai_ukf_navigation.m` | Runnable study: loads kernels, runs both UKFs, plots, asserts |
-| `functions/` | Standalone `.m` helpers matching the local functions in the main script; the main entry does **not** `addpath` this folder |
-| `kernels/` | Required: `naif0012.tls`, `pck00010.tpc`, `future_j2.bsp` |
+| `functions/` | Sole implementations of dynamics, UKF, diagnostics, and plotting helpers; added to the path temporarily by the entry point |
+| `tests/runScientificChecks.m` | J2, RK4, UKF, covariance, NTC, SPK-drift, and frame checks |
+| `kernels/` | Required by the main run: `naif0012.tls`, `pck00010.tpc`, `future_j2.bsp`; other bundled kernels are retained but not loaded |
 | `plots/` | Output directory (`saveFigures = true`) |
 | `mice/` | MATLAB Interface to CSPICE — **not** tracked by git |
 
 ### Installing MICE
 
-1. Download MICE from the [NAIF toolkit page](https://naif.jpl.nasa.gov/naif/toolkit.html).
+1. Download MICE from the [official NAIF toolkit page](https://naif.jpl.nasa.gov/naif/toolkit.html).
 2. Place the distribution so that `mice/src/mice` and `mice/lib` sit under the
    project root (the main script adds these paths automatically).
 3. Ensure a platform-matched MEX library exists in `mice/lib`
@@ -418,9 +454,9 @@ gnss_ai_ukf_navigation/
 
 ### MATLAB requirements
 
-- MATLAB R2019b or newer recommended (`exportgraphics`, `tiledlayout`, string
-  arrays).
+- MATLAB R2020b or newer (`pagemtimes` is the limiting base-MATLAB feature).
 - Mapping Toolbox coastlines (`load coastlines`) for ground-track maps.
+- Tested with MATLAB R2025b Update 5 and MICE/CSPICE N0067.
 
 ---
 
@@ -439,8 +475,14 @@ matlab -batch "cd('/path/to/gnss_ai_ukf_navigation'); gnss_ai_ukf_navigation"
 ```
 
 The script prints SPK usage, AI pass-through RMS, filter progress, consistency
-lines, and a final verification message. With `saveFigures = true`, figures are
-written into `plots/`.
+and accuracy lines, and a final verification message. With
+`saveFigures = true`, figures are written into `plots/`.
+
+Run the independent scientific checks without executing both filters:
+
+```bash
+matlab -batch "cd('/path/to/gnss_ai_ukf_navigation'); run('tests/runScientificChecks.m')"
+```
 
 ---
 
@@ -449,40 +491,47 @@ written into `plots/`.
 The figures below were regenerated by a complete verified run. Numerical tables
 and the console transcript appear in [`results.md`](results.md).
 
+| Filter | Position RMS | Position max | Velocity RMS | Velocity max |
+|--------|-------------:|-------------:|-------------:|-------------:|
+| GNSS-like UKF | 0.006241 km | 0.028256 km | 0.000497333 km/s | 0.042786394 km/s |
+| AI-feature UKF | 3.309349 km | 31.621111 km | 0.005980678 km/s | 0.042786394 km/s |
+
+Metrics cover all 7,921 epochs, including the shared initial velocity error.
+
 ### Ground tracks
 
 Open-loop $`J_2`$ propagation from the **supplied** initial state:
 
 ![Ground track from the supplied initial state](plots/supplied_state_ground_track.png)
 
-Open-loop $`J_2`$ propagation from the **SPK truth** initial state:
+Open-loop $`J_2`$ propagation from the **SPK reference** initial state:
 
 ![Ground track from the SPK initial state](plots/spk_initialized_ground_track.png)
 
 Shaded regions mark AI acquisition windows. Comparing the two tracks shows how
-the supplied prior differs from truth at $`t_0`$ and how that difference evolves
+the supplied prior differs from the reference at $`t_0`$ and how that difference evolves
 under the shared force model.
 
-### GNSS measurement residuals
+### GNSS-like measurement residuals
 
 ![GNSS pass-through residuals](plots/gnss_measurement_residuals.png)
 
-Synthetic GNSS position residuals (metres) against the designed
+Synthetic Cartesian position-fix residuals (metres) against the designed
 $`3\sigma = 60\,\mathrm{m}`$ band. Sample means and variances are asserted to be
 compatible with $`\mathcal{N}(0,\sigma_{\mathrm{GNSS}}^{2})`$.
 
-### Norm errors: GNSS UKF vs AI-feature UKF
+### Norm errors: GNSS-like UKF vs AI-feature UKF
 
-![UKF norm errors and three-sigma bounds](plots/ukf_norm_errors.png)
+![UKF norm errors and trace-based uncertainty envelopes](plots/ukf_norm_errors.png)
 
-Dense metre-class GNSS updates keep both position and velocity errors tightly
+Dense metre-class position updates keep both position and velocity errors tightly
 bounded. The AI-feature filter, updated only 905 times over eleven hours,
 exhibits larger excursions and growth between acquisitions, as expected from a
 coarser and sparser measurement model.
 
 ### NTC errors
 
-![GNSS UKF errors in NTC](plots/gnss_ukf_ntc_errors.png)
+![GNSS-like UKF errors in NTC](plots/gnss_ukf_ntc_errors.png)
 
 ![AI-feature UKF errors in NTC](plots/ai_ukf_ntc_errors.png)
 
@@ -490,30 +539,31 @@ NTC components reveal the orbital structure of the error: tangential (along-trac
 components typically dominate during coast intervals for the AI filter, while the
 GNSS filter remains near the noise floor in all three axes.
 
-### Consistency summary (verified run)
+### Empirical consistency diagnostics
 
 | Filter | Mean NIS (expected 3) | Mean NEES (expected 6) | Outside $`3\sigma`$ |
 |--------|----------------------:|-----------------------:|--------------------:|
-| GNSS UKF | 3.027 | 7.399 | 0.408% |
+| GNSS-like UKF | 3.027 | 7.399 | 0.408% |
 | AI-feature UKF | 2.880 | 1.976 | 0.000% |
 
-Both filters satisfy the script’s consistency gates (NIS within a factor of two
-of $`m`$, NEES in $`[1.5, 24]`$, componentwise $`3\sigma`$ violations below 1%).
-The GNSS NEES near six indicates a well-tuned covariance. The AI NEES below six
-indicates a **conservative** covariance: predicted uncertainty is slightly larger
-than the realised error—an acceptable property when measurements are infrequent
-and process noise must cover long prediction arcs.
+Both filters satisfy the script’s regression gates. In this run the GNSS-like
+NEES is 23% above the nominal expectation, indicating mild empirical
+overconfidence, while the AI NEES is about one-third of the expectation,
+indicating a strongly conservative covariance. These are descriptive outcomes,
+not formal acceptance claims; temporal correlation and the single realisation
+preclude that inference.
 
 ---
 
 ## Interpretation
 
-**Why GNSS outperforms in RMS.** Update rate and measurement SNR dominate. A
+**Why the GNSS-like channel outperforms in RMS.** Update rate and measurement
+SNR dominate. A
 20 m fix every five seconds continuously resets the along-track error that
 otherwise secularly grows under imperfect dynamics and initial conditions.
 
 **Why the AI-feature filter remains useful.** Even with
-$`\sigma_{\rho}\approx 10\,\mathrm{km}`$ and degree-level angles, the nonlinear
+$`\sigma_{\rho}\approx 10\,\mathrm{km}`$ and 0.07-degree angles, the nonlinear
 Earth-fixed observables still provide absolute position information. When
 updates arrive, the UKF folds them into the ECI state through the rotated
 measurement function. Between updates, $`J_2`$ dynamics and $`\mathbf{Q}`$ keep
@@ -532,6 +582,25 @@ frame-mismatch bias that would otherwise inflate NIS and degrade the update.
 
 ---
 
+## Limitations
+
+- `future_j2.bsp` has no embedded comments or generation provenance. Its target,
+  coverage, and SHA-256 checksum are verified, but it should be treated as a
+  bundled reference trajectory rather than independently authoritative truth.
+- The CSV contains observables and timestamps but no embedded sensor, training,
+  image-processing, or generation provenance. “AI-feature” describes the
+  supplied product channel; this repository does not train or evaluate a model.
+- The study is one deterministic trajectory with one seeded GNSS-like noise
+  realisation. It supports regression and case-study conclusions, not population
+  statistics or integrity certification.
+- The force model omits drag, higher harmonics, third bodies, and radiation
+  pressure, and keeps the J2 axis fixed in J2000; its measured SPK mismatch is
+  reported above.
+- Additional kernels are retained in `kernels/` but are not loaded by the entry
+  point and do not affect the archived results.
+
+---
+
 ## Reproducibility
 
 | Item | Setting |
@@ -542,9 +611,19 @@ frame-mismatch bias that would otherwise inflate NIS and degrade the update.
 | Leap seconds / PCK | `kernels/naif0012.tls`, `kernels/pck00010.tpc` |
 | AI CSV columns | `timetag`, `range`, `lon`, `lat` |
 | Figure DPI | 300 via `exportgraphics` |
+| MATLAB / MICE | R2025b Update 5 / N0067 |
+| AI CSV SHA-256 | `3503048bd4438a74bcf03069873b649836060c6b8be8842997bdbfc11f20fdd9` |
+| Truth SPK SHA-256 | `2cebc3088d08ca44cb30e8c2719c6580a29e36aa741d0ce4bee25ec9253f923c` |
 
 Rerunning the main script with the same kernels, CSV, and MICE build regenerates
 the plots and reprints the consistency lines archived in [`results.md`](results.md).
+
+Primary method and platform references:
+
+- [Julier and Uhlmann, “Unscented Filtering and Nonlinear Estimation”](https://doi.org/10.1109/JPROC.2003.823141)
+- [NAIF MICE documentation](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/MATLAB/)
+- [NAIF reference-frame documentation](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/MATLAB/req/frames.html)
+- [NGA WGS 84 reference system](https://earth-info.nga.mil/?action=wgs84&dir=wgs84)
 
 ---
 
@@ -555,8 +634,9 @@ and Ancillary Information Facility (NAIF / JPL).
 
 ---
 
-## License note
+## No License
 
-Third-party material under `mice/` (when present locally) and NAIF kernels
-retain their upstream licenses and redistribution terms. Project MATLAB sources
-and documentation in this repository are authored by Pasquale Marzaioli.
+No project license is granted and no `LICENSE` file is provided. The project
+sources and documentation are all rights reserved by Pasquale Marzaioli.
+Third-party MICE material (when installed locally) and bundled kernel data retain
+their applicable upstream terms.

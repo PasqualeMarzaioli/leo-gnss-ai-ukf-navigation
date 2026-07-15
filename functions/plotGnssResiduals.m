@@ -17,5 +17,6 @@ for component = 1:3
     grid on;
     ylabel(sprintf("\\Delta r_%d / m", component));
 end
+sgtitle(figureName);
 saveNamedFigure(gcf, fileName, saveFlag, folder);
 end
